@@ -65,3 +65,25 @@ def inject_contractions(text: str, rate: float = 0.2, seed: int | None = None) -
             return _replacement if rng.random() < rate else match.group(0)
         result = re.sub(pattern, replace, result)
     return result
+
+def remove_oxford_commas(text: str) -> str:
+    # Match ", and" or ", or" preceded by a comma-item list; remove the Oxford comma
+    return re.sub(r",(\s+(?:and|or)\s+)", r"\1", text)
+
+_INFORMAL_STARTERS = ["And", "But", "So"]
+
+def add_informal_starters(text: str, count: int = 2, seed: int | None = None) -> str:
+    rng = _random.Random(seed)
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    if len(sentences) <= count + 2:
+        return text
+    candidates = list(range(1, len(sentences) - 1))
+    rng.shuffle(candidates)
+    picks = set(candidates[:count])
+    for i in picks:
+        starter = rng.choice(_INFORMAL_STARTERS)
+        s = sentences[i]
+        if s and s[0].isupper():
+            s = starter + " " + s[0].lower() + s[1:]
+            sentences[i] = s
+    return " ".join(sentences)

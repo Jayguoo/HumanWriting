@@ -40,3 +40,27 @@ def test_inject_contractions_preserves_capitalization():
     text = "It is a test."
     out = inject_contractions(text, rate=1.0, seed=42)
     assert out.startswith("It's") or out == text
+
+from backend.humanizer import remove_oxford_commas, add_informal_starters
+
+def test_remove_oxford_commas_basic():
+    assert remove_oxford_commas("apples, oranges, and pears") == "apples, oranges and pears"
+
+def test_remove_oxford_commas_multiple():
+    text = "He bought bread, milk, and eggs. She read books, papers, and magazines."
+    expected = "He bought bread, milk and eggs. She read books, papers and magazines."
+    assert remove_oxford_commas(text) == expected
+
+def test_remove_oxford_commas_leaves_two_item_list_alone():
+    assert remove_oxford_commas("bread and milk") == "bread and milk"
+
+def test_add_informal_starters_is_deterministic():
+    text = "First sentence. Second sentence. Third sentence. Fourth sentence. Fifth sentence."
+    out1 = add_informal_starters(text, count=1, seed=42)
+    out2 = add_informal_starters(text, count=1, seed=42)
+    assert out1 == out2
+
+def test_add_informal_starters_adds_starter():
+    text = ". ".join(f"Sentence number {i}" for i in range(10)) + "."
+    out = add_informal_starters(text, count=2, seed=42)
+    assert any(starter in out for starter in [" And ", " But ", " So "])
