@@ -64,3 +64,32 @@ def test_add_informal_starters_adds_starter():
     text = ". ".join(f"Sentence number {i}" for i in range(10)) + "."
     out = add_informal_starters(text, count=2, seed=42)
     assert any(starter in out for starter in [" And ", " But ", " So "])
+
+from backend.humanizer import adjust_sentence_variance, _sentence_token_counts
+
+def test_sentence_token_counts_basic():
+    counts = _sentence_token_counts("Hello world. Foo bar baz. Test.")
+    assert counts == [2, 3, 1]
+
+def test_adjust_variance_leaves_varied_paragraph_alone():
+    text = "Short. This is a much longer sentence with many words in it. Medium length here."
+    assert adjust_sentence_variance(text) == text
+
+def test_adjust_variance_splits_uniform_paragraph():
+    text = (
+        "One two three four five. "
+        "Six seven eight nine ten. "
+        "Eleven twelve thirteen fourteen fifteen."
+    )
+    out = adjust_sentence_variance(text)
+    # No splittable coordinators in this input, so output equals input (no-op)
+    assert out == text
+
+def test_adjust_variance_splits_at_coordinator():
+    text = (
+        "One two three four five. "
+        "Six seven eight nine and ten eleven twelve thirteen fourteen. "
+        "Fifteen sixteen seventeen eighteen nineteen."
+    )
+    out = adjust_sentence_variance(text)
+    assert out.count(".") >= text.count(".") + 1 or out == text

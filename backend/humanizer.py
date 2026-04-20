@@ -87,3 +87,38 @@ def add_informal_starters(text: str, count: int = 2, seed: int | None = None) ->
             s = starter + " " + s[0].lower() + s[1:]
             sentences[i] = s
     return " ".join(sentences)
+
+from statistics import stdev as _stdev
+
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+_COORDINATOR_RE = re.compile(r"\s+(and|but|because|which|while)\s+", re.IGNORECASE)
+_VARIANCE_THRESHOLD = 4.0
+
+def _sentence_token_counts(text: str) -> list[int]:
+    sentences = [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()]
+    return [len(s.split()) for s in sentences]
+
+def adjust_sentence_variance(text: str, max_iterations: int = 3) -> str:
+    result = text
+    for _ in range(max_iterations):
+        sentences = [s for s in _SENTENCE_SPLIT_RE.split(result) if s.strip()]
+        if len(sentences) < 3:
+            return result
+        counts = [len(s.split()) for s in sentences]
+        if _stdev(counts) >= _VARIANCE_THRESHOLD:
+            return result
+        idx = max(range(len(sentences)), key=lambda i: counts[i])
+        longest = sentences[idx]
+        match = _COORDINATOR_RE.search(longest)
+        if not match:
+            return result
+        before = longest[: match.start()].rstrip()
+        after = longest[match.end():].strip()
+        if not before or not after:
+            return result
+        before = before.rstrip(".!?,;")
+        if after:
+            after = after[0].upper() + after[1:]
+        new_sentences = sentences[:idx] + [before + ".", after] + sentences[idx + 1:]
+        result = " ".join(new_sentences)
+    return result
