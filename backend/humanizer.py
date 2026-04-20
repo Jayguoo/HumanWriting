@@ -20,3 +20,48 @@ def swap_ai_tells(text: str) -> str:
             return swap[0].upper() + swap[1:]
         return swap
     return _SWAP_PATTERN.sub(replace, text)
+
+import random as _random
+
+_CONTRACTION_MAP: list[tuple[str, str]] = [
+    (r"\bIt is\b", "It's"),
+    (r"\bit is\b", "it's"),
+    (r"\bThey are\b", "They're"),
+    (r"\bthey are\b", "they're"),
+    (r"\bWe are\b", "We're"),
+    (r"\bwe are\b", "we're"),
+    (r"\bYou are\b", "You're"),
+    (r"\byou are\b", "you're"),
+    (r"\bI am\b", "I'm"),
+    (r"\bThat is\b", "That's"),
+    (r"\bthat is\b", "that's"),
+    (r"\bThere is\b", "There's"),
+    (r"\bthere is\b", "there's"),
+    (r"\bDo not\b", "Don't"),
+    (r"\bdo not\b", "don't"),
+    (r"\bDoes not\b", "Doesn't"),
+    (r"\bdoes not\b", "doesn't"),
+    (r"\bWill not\b", "Won't"),
+    (r"\bwill not\b", "won't"),
+    (r"\bCannot\b", "Can't"),
+    (r"\bcannot\b", "can't"),
+    (r"\bIs not\b", "Isn't"),
+    (r"\bis not\b", "isn't"),
+    (r"\bAre not\b", "Aren't"),
+    (r"\bare not\b", "aren't"),
+    (r"\bHas not\b", "Hasn't"),
+    (r"\bhas not\b", "hasn't"),
+    (r"\bHave not\b", "Haven't"),
+    (r"\bhave not\b", "haven't"),
+    (r"\bHad not\b", "Hadn't"),
+    (r"\bhad not\b", "hadn't"),
+]
+
+def inject_contractions(text: str, rate: float = 0.2, seed: int | None = None) -> str:
+    rng = _random.Random(seed)
+    result = text
+    for pattern, replacement in _CONTRACTION_MAP:
+        def replace(match: re.Match, _replacement: str = replacement) -> str:
+            return _replacement if rng.random() < rate else match.group(0)
+        result = re.sub(pattern, replace, result)
+    return result

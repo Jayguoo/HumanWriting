@@ -18,3 +18,25 @@ def test_swap_does_not_touch_words_not_in_map():
 def test_swap_whole_words_only():
     # "Crucially" contains "crucial" but should not be swapped
     assert swap_ai_tells("Crucially, this matters.") == "Crucially, this matters."
+
+from backend.humanizer import inject_contractions
+
+def test_inject_contractions_is_deterministic_with_seed():
+    text = "It is a test. They are fine. I do not know. It is a test. They are fine. I do not know."
+    out1 = inject_contractions(text, rate=0.5, seed=42)
+    out2 = inject_contractions(text, rate=0.5, seed=42)
+    assert out1 == out2
+
+def test_inject_contractions_replaces_something_at_high_rate():
+    text = "It is a test. They are fine. I do not know."
+    out = inject_contractions(text, rate=1.0, seed=42)
+    assert "it's" in out.lower() or "they're" in out.lower() or "don't" in out.lower()
+
+def test_inject_contractions_replaces_nothing_at_zero_rate():
+    text = "It is a test. They are fine."
+    assert inject_contractions(text, rate=0.0, seed=42) == text
+
+def test_inject_contractions_preserves_capitalization():
+    text = "It is a test."
+    out = inject_contractions(text, rate=1.0, seed=42)
+    assert out.startswith("It's") or out == text
