@@ -109,3 +109,23 @@ def test_humanize_rule_based_applies_all_transforms():
     assert ", and" not in out
     # Deterministic
     assert humanize_rule_based(text, seed=42) == out
+
+import pytest
+from unittest.mock import AsyncMock
+from backend.humanizer import llm_humanize_paragraph
+
+@pytest.mark.asyncio
+async def test_llm_humanize_paragraph_calls_generator():
+    mock_client = AsyncMock()
+    mock_client.generate.return_value = "Rewritten text."
+    result = await llm_humanize_paragraph(
+        paragraph="Original text.",
+        client=mock_client,
+        model="qwen2.5:7b-instruct-q5_K_M",
+        seed=7,
+    )
+    assert result == "Rewritten text."
+    mock_client.generate.assert_awaited_once()
+    call_kwargs = mock_client.generate.await_args.kwargs
+    assert "Original text." in call_kwargs["prompt"]
+    assert call_kwargs["seed"] == 7

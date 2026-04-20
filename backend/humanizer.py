@@ -130,3 +130,22 @@ def humanize_rule_based(text: str, seed: int | None = None) -> str:
     text = adjust_sentence_variance(text)
     text = add_informal_starters(text, count=2, seed=seed)
     return text
+
+from backend.prompts import build_llm_humanize_prompt
+
+async def llm_humanize_paragraph(
+    paragraph: str,
+    client,
+    model: str,
+    seed: int | None = None,
+    temperature: float = 0.85,
+) -> str:
+    system = build_llm_humanize_prompt()
+    prompt = paragraph
+    return await client.generate(
+        model=model,
+        prompt=prompt,
+        system=system,
+        temperature=temperature,
+        seed=seed,
+    )
