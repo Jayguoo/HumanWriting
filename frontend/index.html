@@ -115,12 +115,12 @@ document.getElementById("gen").onclick = async () => {
       const { done, value } = await reader.read();
       if (done) break;
       buf += decoder.decode(value, { stream: true });
-      const events = buf.split("\n\n");
+      const events = buf.split(/\r?\n\r?\n/);
       buf = events.pop();
       for (const block of events) {
-        const dataLine = block.split("\n").find(l => l.startsWith("data: "));
+        const dataLine = block.split(/\r?\n/).find(l => /^data:\s*/.test(l));
         if (!dataLine) continue;
-        const evt = JSON.parse(dataLine.slice(6));
+        const evt = JSON.parse(dataLine.replace(/^data:\s*/, ""));
         if (evt.type === "status") appendLog(evt.stage);
         else if (evt.type === "error") appendLog("ERROR: " + evt.message);
         else if (evt.type === "result") { renderResult(evt); loadHistory(); }

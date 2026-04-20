@@ -124,12 +124,19 @@ def adjust_sentence_variance(text: str, max_iterations: int = 3) -> str:
     return result
 
 def humanize_rule_based(text: str, seed: int | None = None) -> str:
-    text = swap_ai_tells(text)
-    text = remove_oxford_commas(text)
-    text = inject_contractions(text, rate=0.2, seed=seed)
-    text = adjust_sentence_variance(text)
-    text = add_informal_starters(text, count=2, seed=seed)
-    return text
+    paragraphs = re.split(r"\n\s*\n", text)
+    out = []
+    for para in paragraphs:
+        para = para.strip()
+        if not para:
+            continue
+        para = swap_ai_tells(para)
+        para = remove_oxford_commas(para)
+        para = inject_contractions(para, rate=0.2, seed=seed)
+        para = adjust_sentence_variance(para)
+        para = add_informal_starters(para, count=2, seed=seed)
+        out.append(para)
+    return "\n\n".join(out)
 
 from backend.prompts import build_llm_humanize_prompt
 
