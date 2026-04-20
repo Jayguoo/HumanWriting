@@ -24,3 +24,22 @@ def test_heuristic_score_higher_for_uniform_ai_flavored_text():
 def test_heuristic_score_bounds():
     assert 0.0 <= heuristic_score("a") <= 1.0
     assert 0.0 <= heuristic_score("") <= 1.0
+
+import pytest
+from unittest.mock import MagicMock, patch
+from backend.detector import BinocularsDetector, get_detector
+
+def test_binoculars_score_uses_underlying_model():
+    det = BinocularsDetector.__new__(BinocularsDetector)  # bypass __init__
+    det._bino = MagicMock()
+    det._bino.compute_score.return_value = [0.72]
+    score = det.score("some text")
+    assert 0.0 <= score <= 1.0
+    det._bino.compute_score.assert_called_once()
+
+def test_get_detector_returns_heuristic_on_binoculars_failure():
+    with patch("backend.detector.BinocularsDetector", side_effect=RuntimeError("no GPU")):
+        det = get_detector(prefer_binoculars=True)
+        assert hasattr(det, "score")
+        score = det.score("Hello world. This is a test.")
+        assert 0.0 <= score <= 1.0

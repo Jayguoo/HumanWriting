@@ -27,3 +27,30 @@ def heuristic_score(text: str) -> float:
     density_score = min(1.0, density / 0.02)
 
     return 0.6 * variance_score + 0.4 * density_score
+
+class HeuristicDetector:
+    name = "heuristic"
+    def score(self, text: str) -> float:
+        return heuristic_score(text)
+
+class BinocularsDetector:
+    name = "binoculars"
+    def __init__(self):
+        # Lazy import so tests without GPU don't crash on module load
+        from binoculars import Binoculars  # type: ignore
+        self._bino = Binoculars()
+
+    def score(self, text: str) -> float:
+        # Binoculars raw output: lower = more AI. Raw range is roughly [0.7, 1.1].
+        # We invert and normalize to [0.0 human, 1.0 AI].
+        raw = self._bino.compute_score([text])[0]
+        clamped = max(0.7, min(1.1, raw))
+        return 1.0 - (clamped - 0.7) / 0.4
+
+def get_detector(prefer_binoculars: bool = True):
+    if prefer_binoculars:
+        try:
+            return BinocularsDetector()
+        except Exception:
+            pass
+    return HeuristicDetector()
