@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>HumanWriting</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; display: flex; height: 100vh; background: #1a1a1a; color: #eee; }
+  aside { width: 240px; background: #111; padding: 1rem; overflow-y: auto; border-right: 1px solid #333; }
+  main { flex: 1; padding: 1.5rem; overflow-y: auto; }
+  h1 { font-size: 1.3rem; margin: 0 0 1rem 0; }
+  textarea { width: 100%; box-sizing: border-box; background: #222; color: #eee; border: 1px solid #444; padding: 0.5rem; font-family: inherit; font-size: 0.95rem; border-radius: 4px; }
+  .controls { display: flex; gap: 1rem; margin-top: 0.75rem; align-items: center; flex-wrap: wrap; }
+  label { font-size: 0.9rem; display: flex; flex-direction: column; }
+  input[type="range"], select { background: #222; color: #eee; border: 1px solid #444; }
+  button { background: #2a7; color: #000; border: none; padding: 0.5rem 1rem; font-size: 1rem; border-radius: 4px; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #status-log { background: #0a0a0a; padding: 0.75rem; font-family: monospace; font-size: 0.85rem; margin-top: 1rem; max-height: 150px; overflow-y: auto; border-radius: 4px; }
+  #output { margin-top: 1rem; }
+  #output p { padding: 0.75rem; margin: 0.5rem 0; border-radius: 4px; line-height: 1.6; cursor: pointer; }
+  .score-green { background: #0f3a1c; border-left: 4px solid #2a7; }
+  .score-yellow { background: #3a3a0f; border-left: 4px solid #da2; }
+  .score-red { background: #3a0f0f; border-left: 4px solid #d33; }
+  .history-item { padding: 0.5rem; border-bottom: 1px solid #333; cursor: pointer; font-size: 0.85rem; }
+  .history-item:hover { background: #222; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>History</h1>
+  <div id="history"></div>
+</aside>
+<main>
+  <h1>HumanWriting</h1>
+  <textarea id="prompt" rows="5" placeholder="Paste your writing assignment here..."></textarea>
+  <div class="controls">
+    <label>Words <input type="range" id="words" min="300" max="3000" step="100" value="1000" oninput="document.getElementById('words-val').textContent=this.value" /><span id="words-val">1000</span></label>
+    <label>Aggressiveness
+      <select id="agg">
+        <option value="0">0 — draft only</option>
+        <option value="1">1 — + rule humanize</option>
+        <option value="2" selected>2 — + LLM humanize</option>
+        <option value="3">3 — + detector loop</option>
+      </select>
+    </label>
+    <button id="gen">Generate</button>
+  </div>
+  <div id="status-log"></div>
+  <div id="output"></div>
+</main>
+<script>
+const logEl = document.getElementById("status-log");
+const outEl = document.getElementById("output");
+
+function appendLog(msg) {
+  const line = document.createElement("div");
+  line.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function classForScore(s) {
+  if (s < 0.35) return "score-green";
+  if (s < 0.6) return "score-yellow";
+  return "score-red";
+}
+
+function renderResult(result) {
+  outEl.innerHTML = "";
+  for (const p of result.paragraphs) {
+    const pe = document.createElement("p");
+    pe.className = classForScore(p.score);
+    pe.textContent = p.text;
+    pe.title = "AI-likelihood score: " + p.score.toFixed(2);
+    outEl.appendChild(pe);
+  }
+}
+
+async function loadHistory() {
+  const r = await fetch("/history");
+  const runs = await r.json();
+  const hel = document.getElementById("history");
+  hel.innerHTML = "";
+  for (const run of runs) {
+    const d = document.createElement("div");
+    d.className = "history-item";
+    d.textContent = run.prompt.slice(0, 50);
+    d.onclick = async () => {
+      const r = await fetch("/run/" + run.run_id);
+      renderResult(await r.json());
+    };
+    hel.appendChild(d);
+  }
+}
+
+document.getElementById("gen").onclick = async () => {
+  const btn = document.getElementById("gen");
+  btn.disabled = true;
+  logEl.innerHTML = "";
+  outEl.innerHTML = "";
+  const body = {
+    prompt: document.getElementById("prompt").value,
+    word_count: parseInt(document.getElementById("words").value),
+    aggressiveness: parseInt(document.getElementById("agg").value),
+  };
+  try {
+    const resp = await fetch("/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const events = buf.split("\n\n");
+      buf = events.pop();
+      for (const block of events) {
+        const dataLine = block.split("\n").find(l => l.startsWith("data: "));
+        if (!dataLine) continue;
+        const evt = JSON.parse(dataLine.slice(6));
+        if (evt.type === "status") appendLog(evt.stage);
+        else if (evt.type === "error") appendLog("ERROR: " + evt.message);
+        else if (evt.type === "result") { renderResult(evt); loadHistory(); }
+      }
+    }
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+loadHistory();
+</script>
+</body>
+</html>
