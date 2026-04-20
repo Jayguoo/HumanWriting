@@ -93,3 +93,19 @@ def test_adjust_variance_splits_at_coordinator():
     )
     out = adjust_sentence_variance(text)
     assert out.count(".") >= text.count(".") + 1 or out == text
+
+from backend.humanizer import humanize_rule_based
+
+def test_humanize_rule_based_applies_all_transforms():
+    text = (
+        "We will delve into this topic. It is important to utilize many tools, frameworks, and approaches. "
+        "The navigate is paramount. Sentences, remain, uniform length here for test."
+    )
+    out = humanize_rule_based(text, seed=42)
+    # Word swap happened
+    assert "delve" not in out.lower()
+    assert "utilize" not in out.lower()
+    # Oxford comma removed (at least one)
+    assert ", and" not in out
+    # Deterministic
+    assert humanize_rule_based(text, seed=42) == out
