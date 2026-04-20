@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+humanwriting.db
+.env
+node_modules/
+frontend/node_modules/
+models_cache/
