@@ -4,7 +4,7 @@ A Codex plugin that helps you write in a voice that sounds like *you* — not a 
 
 AI-generated text is easy to spot. The vocabulary is too polished, the sentences all land the same way, and there's a certain... scent to it. HumanWriting strips those tells out. It drafts, revises, voice-matches, and coaches writing that reads natural.
 
-Works locally (Ollama) or through OpenRouter. No cloud dependency when running locally.
+Works with whatever LLM you're already using in Codex — no separate backend, API keys, or cloud dependency. There's an optional backend (FastAPI + Ollama/OpenRouter) for running the detection pipeline as a standalone service, but the plugin itself doesn't need it.
 
 ## Why?
 
@@ -24,15 +24,21 @@ HumanWriting is the opposite direction. It:
 - Coaching — get diagnosis, specific edits, and next steps
 - Turning rough notes into something presentable
 
-## Installation (Codex)
+## Installation
+
+Just clone the repo and install it as a local plugin in Codex:
 
 ```bash
 git clone https://github.com/Jayguoo/HumanWriting.git
 ```
 
-Then in Codex, install it as a local plugin from the cloned path. The plugin manifest is at `.codex-plugin/plugin.json`. The HumanWriting skill is at `skills/humanwriting/SKILL.md`.
+In Codex, install from the cloned path. The plugin manifest is at `.codex-plugin/plugin.json`. The HumanWriting skill is at `skills/humanwriting/SKILL.md`.
 
-## Backend (optional — for local API and detection)
+That's it. The skill works with whatever model Codex is already using.
+
+## Optional: Backend API (detection pipeline)
+
+The repo also includes a standalone FastAPI server that runs the full draft → detect → rewrite → regenerate pipeline. This is **not required** for the Codex plugin — it's there if you want to use HumanWriting as an API or run the detector locally.
 
 ```bash
 python -m venv .venv
@@ -40,18 +46,16 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Make sure **Ollama** is running with a model (default: `qwen2.5:7b-instruct-q5_K_M`), or set `HW_OR_MODEL` to use an OpenRouter model instead.
+Requires Ollama with a model (default: `qwen2.5:7b-instruct-q5_K_M`), or set `HW_OR_MODEL` for an OpenRouter model.
 
 ```bash
 run.bat
 ```
 
-This starts a FastAPI server on `localhost:8000` with:
+Starts a FastAPI server on `localhost:8000` with:
 - `POST /generate` — draft + detect + rewrite pipeline
 - `POST /humanize` — rewrites existing text to be less AI-sounding
 - `GET /history` — past runs stored in SQLite
-
-You don't need the backend running to use the Codex skill — that works through the model in Codex directly.
 
 ## How it works
 
