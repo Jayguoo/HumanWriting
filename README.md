@@ -1,12 +1,9 @@
 # HumanWriting
 
-Local web app that generates academic essays designed to pass AI detectors.
+Downloadable Codex writing assistant plugin. It is meant to be cloned or downloaded from GitHub and installed locally in Codex, not run as a SaaS.
 
-## Setup
-1. Install Ollama from ollama.com
-2. `python -m venv .venv && .venv\Scripts\activate`
-3. `pip install -r requirements.txt`
-4. `run.bat`
-5. Open http://localhost:8000
+## Codex Plugin
 
-See `docs/superpowers/specs/` for design details.
+This repo includes a Codex plugin manifest at `.codex-plugin/plugin.json` and a HumanWriting skill under `skills/humanwriting/`.
+
+Clone or download the repo from GitHub, then install it as a local plugin from the repo path in Codex.

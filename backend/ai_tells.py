@@ -15,8 +15,8 @@ AI_TELL_SWAPS: dict[str, str] = {
     "nuanced": "subtle",
     "tapestry": "mix",
     "realm": "area",
-    "crucial": "key",
-    "pivotal": "key",
+    "crucial": "important",
+    "pivotal": "central",
     "myriad": "many",
     "plethora": "lots",
     "bespoke": "custom",
@@ -86,7 +86,181 @@ AI_TELL_SWAPS: dict[str, str] = {
     "ubiquitous": "everywhere",
     "revolutionize": "change",
     "revolutionary": "new",
+    "necessitate": "require",
+    "necessitates": "requires",
+    "necessitated": "required",
+    "necessitating": "requiring",
+    "stimulate": "spark",
+    "stimulates": "sparks",
+    "stimulated": "sparked",
+    "stimulating": "sparking",
+    "spearhead": "lead",
+    "spearheads": "leads",
+    "spearheaded": "led",
+    "swift": "fast",
+    "swiftly": "fast",
+    "inquisitive": "curious",
+    "perpetual": "ongoing",
+    "indispensable": "essential",
 }
+
+AI_PHRASE_SWAPS: list[tuple[str, str]] = [
+    # AI rhetoric clichés
+    (r"\bdouble-edged sword\b", "mixed bag"),
+    (r"\bwhole new ballgame\b", "big shift"),
+    (r"\btops the list\b", "comes first"),
+    (r"\bplays\s+an?\s+(essential|pivotal|key|critical|vital)\s+role\b", "matters"),
+    (r"\bplayed\s+an?\s+(essential|pivotal|key|critical|vital)\s+role\b", "mattered"),
+    (r"\bplay\s+an?\s+(essential|pivotal|key|critical|vital)\s+role\b", "matter"),
+    (r"\bensuring fairness and transparency\b", "keeping it fair"),
+    (r"\bcontinues?\s+to\s+evolve\b", "grows"),
+    (r"\braise(s|d)?\s+red flags\b", r"raise\1 concerns"),
+    (r"\bred flags\b", "concerns"),
+    # Forced casual slang the LLM over-inserts
+    (r"\bgotta\b", "need to"),
+    (r"\bain'?t it\?", "right?"),
+    (r"\bspot weird stuff\b", "catch anomalies"),
+    (r"\bbeef up\b", "strengthen"),
+    (r"\bperks\b", "benefits"),
+    (r"\blike a boss\b", "effectively"),
+    (r"\breinvent the wheel\b", "start over"),
+    (r"\bat its fingertips\b", "readily available"),
+    (r"\bat their fingertips\b", "readily available"),
+    (r"\bon the same page\b", "aligned"),
+    (r",?\s*let me tell ya,?\s*", " "),
+    (r",?\s*you see,?\s*", " "),
+    (r"\bimagine if\b", "consider that"),
+    (r"\bwith these tools,?\s*", ""),
+    (r"\bthat['’]s exactly how\b", "this is how"),
+    # Academic-AI boilerplate
+    (r"\bbrought about\b", "led to"),
+    (r"\bcame into play\b", "appeared"),
+    (r"\bsignaling a shift\b", "a shift"),
+    (r"\bin reaction to\b", "in response to"),
+    (r"\bin the perpetual struggle\b", "in the ongoing struggle"),
+    (r"\bso too does\b", "so does"),
+    (r"\bfoundations? of\b", "basis for"),
+    # Narrator "we see" constructions
+    (r"\bwe see a (sudden|sharp|marked|clear)\s+(resurgence|surge|rise|shift|change|decline)\b", r"there's a \2"),
+    (r"\bwe see a (resurgence|surge|rise|shift|change|decline)\b", r"there's a \1"),
+    (r"\bwe are seeing a (resurgence|surge|rise|shift|change|decline)\b", r"there's a \1"),
+    # "Took on [X] significance / importance / role" cliches
+    (r"\btook on (?:a\s+)?(?:new|fresh|added|greater)\s+(significance|importance|meaning|role)\b", r"gained \1"),
+    (r"\btakes on (?:a\s+)?(?:new|fresh|added|greater)\s+(significance|importance|meaning|role)\b", r"gains \1"),
+    (r"\bregain(s|ed)?\s+importance\b", r"matter\1 more"),
+    (r"\bgain(s|ed)?\s+importance\b", r"matter\1 more"),
+    # Forced-casual "folks"
+    (r"\bfolks\b", "people"),
+    # Time-marker boilerplate (redundant with strip_rhetorical_fillers but safer twice)
+    (r"(?:^|(?<=[.!?]\s))In the early years,?\s*", ""),
+    (r"(?:^|(?<=[.!?]\s))Over the years,?\s*", ""),
+    (r"(?:^|(?<=[.!?]\s))In recent years,?\s*", "Recently, "),
+    # AI summary-syntax openers
+    (r"\bThe (?:implications|consequences|stakes) (?:were|are) (?:profound|significant|far-reaching|huge|enormous|vast)\b", "This mattered a lot"),
+    (r"(?:^|(?<=[.!?]\s))This (?:case|incident|example) highlights\b", "This shows"),
+    (r"(?:^|(?<=[.!?]\s))This (?:case|incident|example) underscores\b", "This shows"),
+    (r"(?:^|(?<=[.!?]\s))This (?:case|incident|example) demonstrates\b", "This shows"),
+    (r"\bThe incident showed how\b", "The incident made clear that"),
+    (r"\bThe incident (?:showed|illustrated|demonstrated)\b", "The incident made clear"),
+    (r"\b(showed|pointed to|highlighted) the need for\b", r"showed we need"),
+    (r"\b(?:highlights?|underscores?|underlines?) the importance of\b", "shows how much"),
+    (r"\bunfettered access\b", "full access"),
+    (r"\blaunched an (?:internal\s+)?investigation\b", "opened an investigation"),
+    (r"\bproactive detection methods\b", "detection methods"),
+    # "X is key" / "X are key" cliches (post our crucial->important swap this is safer)
+    (r"\bis key\b", "matters"),
+    (r"\bare key\b", "matter"),
+    (r"\bwas key\b", "mattered"),
+    (r"\bwere key\b", "mattered"),
+    (r"\bstill key\b", "still important"),
+    # Vague big/small modifiers
+    (r"\bbig companies\b", "large companies"),
+    (r"\bsecurity setups\b", "security configurations"),
+    # Summary-syntax: "highlights the need for X" variations
+    (r"(?:^|(?<=[.!?]\s))This (?:scenario|situation|case|study|example) highlights the need for\b", "We need"),
+    (r"\bhighlights the need for\b", "shows we need"),
+    (r"\bunderscores the need for\b", "shows we need"),
+    (r"\bemphasizes the need for\b", "shows we need"),
+    # "raises concerns about X" -> "concerns about X"
+    (r"\braises concerns about\b", "raises questions about"),
+    (r"\bcalls into question\b", "questions"),
+    # "the X to Y indicates Z" / "indicates an expansion"
+    (r"\bindicates an expansion beyond\b", "goes beyond"),
+    (r"\bindicates a shift towards?\b", "shifts toward"),
+    # "could arise" / "might arise" AI abstract
+    (r"\bunintended consequences could arise\b", "things could go wrong"),
+    (r"\bconsequences could arise\b", "problems could follow"),
+    # Opaque abstract pairs
+    (r"\bethical norms and supervisory structures\b", "ethical rules and oversight"),
+    (r"\bdiscrepancies between\s+(\w+)\s+objectives and\b", r"gaps between \1 goals and"),
+    # "Historically," at sentence start (common AI opener)
+    (r"(?:^|(?<=[.!?]\s))Historically,?\s+", ""),
+    # "value creation" cliche
+    (r"\bvalue creation\b", "creating value"),
+]
+
+AI_HEDGE_REMOVALS: list[str] = [
+    r"\bIt is worth noting that\s*",
+    r"\bIt is important to note that\s*",
+    r"\bIt should be noted that\s*",
+    r"\bIt is (?:clear|evident|obvious) that\s*",
+    r"\bIt can be argued that\s*",
+    r"\bIt can be (?:concluded|inferred|deduced|seen) that\s*",
+    r"\bIt goes without saying that\s*",
+    r"\bIt is interesting to note that\s*",
+    r"\bIt is essential to (?:note|understand|recognize) that\s*",
+    r"\bNeedless to say,?\s*",
+    r"\bIt is generally (?:agreed|accepted|understood) that\s*",
+    r"\bOne must (?:consider|note|acknowledge) that\s*",
+    r"\bUltimately,?\s*",
+    r"\bOverall,?\s*",
+    # AI time-marker openers
+    r"\bIn today'?s world,?\s*",
+    r"\bIn the modern era,?\s*",
+    r"\bIn this day and age,?\s*",
+    r"\bIn the current landscape,?\s*",
+    r"\bIn an (?:increasingly|ever)\s+\w+\s+world,?\s*",
+]
+
+VAGUE_QUANTIFIER_SWAPS: list[tuple[str, str]] = [
+    (r"\ba vast array of\b", "many"),
+    (r"\ba (?:wide|broad) spectrum of\b", "many"),
+    (r"\ba multitude of\b", "many"),
+    (r"\bcountless\b", "many"),
+    (r"\bnumerous\b", "many"),
+    (r"\ba host of\b", "many"),
+    (r"\ba myriad of\b", "many"),
+    (r"\bwithin the context of\b", "in"),
+    (r"\bfrom the perspective of\b", "from"),
+    (r"\bin the realm of\b", "in"),
+    (r"\bin terms of\b", "for"),
+    (r"\bwith respect to\b", "about"),
+]
+
+PADDING_SWAPS: list[tuple[str, str]] = [
+    (r"\bin order to\b", "to"),
+    (r"\bdue to the fact that\b", "because"),
+    (r"\bfor the purpose of\b", "for"),
+    (r"\bon a regular basis\b", "regularly"),
+    (r"\bat this point in time\b", "now"),
+    (r"\bin the event that\b", "if"),
+    (r"\bin spite of the fact that\b", "although"),
+    (r"\bwith regard to\b", "about"),
+    (r"\bin light of\b", "given"),
+    (r"\bas a matter of fact\b", "in fact"),
+    (r"\ba large number of\b", "many"),
+    (r"\ba wide range of\b", "many"),
+    (r"\ba variety of\b", "various"),
+]
+
+NOMINALIZATION_SWAPS: list[tuple[str, str]] = [
+    (r"\bthe (implementation|adoption|integration|application|utilization|development|exploration) of\b", r"\1 of"),
+    (r"\bmake (?:the\s+)?(?:a\s+)?decision\b", "decide"),
+    (r"\bmake (?:an\s+)?assumption\b", "assume"),
+    (r"\bcarry out (?:an?\s+)?(analysis|investigation|assessment|evaluation)\b", r"\1"),
+    (r"\bprovide (?:an?\s+)?(explanation|illustration|description)\b", r"\1"),
+    (r"\bconduct (?:an?\s+)?(?:a\s+)?(study|survey|review|test)\b", r"\1"),
+]
 
 FORBIDDEN_IN_DRAFT: list[str] = [
     "In conclusion",

@@ -16,6 +16,8 @@ class OllamaClient:
         top_p: float = 0.92,
         repeat_penalty: float = 1.15,
         seed: int | None = None,
+        num_predict: int | None = None,
+        num_ctx: int | None = None,
     ) -> str:
         options: dict[str, Any] = {
             "temperature": temperature,
@@ -24,6 +26,10 @@ class OllamaClient:
         }
         if seed is not None:
             options["seed"] = seed
+        if num_predict is not None:
+            options["num_predict"] = num_predict
+        if num_ctx is not None:
+            options["num_ctx"] = num_ctx
         payload = {
             "model": model,
             "prompt": prompt,

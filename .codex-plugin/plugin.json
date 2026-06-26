@@ -1,0 +1,32 @@
+{
+  "name": "humanwriting",
+  "version": "0.1.0",
+  "description": "Codex writing assistant plugin for drafting, revising, voice matching, and coaching human-authored writing.",
+  "author": {
+    "name": "Jaygu"
+  },
+  "keywords": [
+    "writing",
+    "local",
+    "drafting",
+    "revision"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "HumanWriting",
+    "shortDescription": "Draft and revise writing in a natural voice.",
+    "longDescription": "HumanWriting is a downloadable Codex plugin for brainstorming, drafting, revising, voice matching, and coaching human-authored writing without requiring a hosted app.",
+    "developerName": "Jaygu",
+    "category": "Productivity",
+    "capabilities": [
+      "Write",
+      "Local"
+    ],
+    "defaultPrompt": [
+      "Help me outline this essay.",
+      "Revise this in my voice.",
+      "Turn my notes into a story."
+    ],
+    "brandColor": "#2AA877"
+  }
+}
